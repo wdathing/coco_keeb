@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "coco_adapters")(type "KiCad")(uri "${KIPRJMOD}/../coco_adapters.pretty")(options "")(descr "CoCo adapter footprints"))
+)

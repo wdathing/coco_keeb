@@ -168,6 +168,9 @@ carry a CoCo analog joystick in the future.
 | `Coco_pico_keyb.step` | 3D model of the assembled board |
 | `Coco_pico_keyb.dsn` / `.ses` / `.rules` | Freerouting autorouter exchange files |
 | `production/` | JLCPCB fabrication outputs (Gerber zip, BOM, positions, IPC netlist) |
+| `production/rev2/` | Rev 2 ordering package (`Coco_pico_keyb_rev2_gerbers.zip`, BOM, DRC report) |
+| `adapters/` | Thin CoCo keyboard FFC → 2x8 header adapter cards (2.54 mm and 2.0 mm), see [adapters/README.md](adapters/README.md) |
+| `scripts/` | `make_fab.sh` (DRC-gated Gerber/drill/BOM package) and `gen_adapters.py` |
 | `Coco_pico_keyb-backups/` | KiCad project backups |
 
 The `production/` files were generated with the
