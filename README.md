@@ -147,12 +147,14 @@ row6   Enter  Clear  Break  Alt    Ctrl   F1     F2     Shift
 | U1 | Raspberry Pi Pico / Pico 2 W | — | both |
 | J1 | 1×16 header: CoCo keyboard matrix | GP0–6, GP8–15 | both |
 | J3 | 1×16 header, in parallel with J1 | GP0–6, GP8–15 | — |
+| J7 | 2×8 2.54 mm header, in parallel with J1 (pin *n* = J1 pin *n*) | GP0–6, GP8–15 | — |
+| J8 | 2×8 2.0 mm header, in parallel with J1 (pin *n* = J1 pin *n*) | GP0–6, GP8–15 | — |
 | J2 | DE9 male, right angle: joystick | GP20–22, GP26–27 | both |
 | J6 | 2×5 header: remote DE9 (mirrors J2) | same as J2 | both |
 | D1 + R1 | 3 mm LED, 1 kΩ: CoCo scan activity | GP19 | usb-to-coco |
 | D2 + R2 | 3 mm LED, 1 kΩ: key held | GP18 | usb-to-coco |
 | SW1 | Right-angle tactile switch: Bluetooth pairing | GP7 | usb-to-coco |
-| J4 | 1×4 header: optional SSD1306 I²C OLED | GP16 / GP17 | not yet used |
+| J4 | 1×4 header: OLED / TurboLED (I²C: 3V3, GND, SCL, SDA), left edge | GP16 / GP17 | not yet used |
 | J5 | 1×2 header: power in (VSYS, GND) | — | usb-to-coco (USB-host mode) |
 
 DE9 pins 1 and 6 go to the Pico's ADC-capable pins (GP27 and GP26), so J2 can also
