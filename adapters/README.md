@@ -17,16 +17,27 @@ matches **J7** (2.54 mm) or **J8** (2.0 mm) on the CoCo Pico keyboard board.
   a 16-way 0.1" FFC. A keep-out rule stops any track or via in the mating area.
 - **Card size:** 40.64 × 24 mm.
 
-## Ordering (JLCPCB)
+## Ordering
 
-Upload `<project>/production/<project>_gerbers.zip`.
+Each adapter has two packages. Pick one:
 
-- **Thickness:** choose it to match the FFC connector's opening. FFC is about 0.3 mm
-  thick, so a ZIF/LIF connector made for FFC usually wants the thinnest rigid option
-  (0.4 mm, or 0.6 mm if that's a snug fit). Measure the connector, or try a cheap rigid
-  0.4 mm run first. A flex PCB with a stiffener under the header is also an option.
-- **Surface finish:** ENIG (gold) for the fingers. The "gold fingers" option isn't needed.
-- No bevel is needed: the fingers stop 0.5 mm short of the edge.
+| Build | Zip | Notes |
+|---|---|---|
+| **Rigid FR4** | `<project>/production/<project>_gerbers.zip` | Board files say **0.2 mm**. Simplest and cheapest. |
+| **Flex + stiffeners** | `<project>/production/flex/<project>_flex_gerbers.zip` | Polyimide with an FR4 stiffener under the header and a PI stiffener behind the fingers. `FAB_NOTES.txt` is inside the zip. |
+
+- **Thickness:** match the CoCo keyboard cable tail. Measure it with calipers at the
+  contacts. A card that's too thick can spread the connector's contacts for good; one
+  that's a little thin can be shimmed with Kapton tape on the back of the finger area
+  (about 0.05 mm a layer). That makes 0.2 mm rigid the safe first try. Finished boards
+  are about 0.04–0.05 mm thicker over the fingers (copper + gold).
+- **Rigid 0.2 mm is floppy:** support the card while plugging in the ribbon cable, or
+  glue a scrap of 1.6 mm FR4 under the header area.
+- **Flex:** stiffeners are a flex-only process (PCBWay/JLCPCB won't add them to rigid
+  FR4). The stiffener outlines are on the `Stiffener_FR4_Top` and `Stiffener_PI_Bottom`
+  Gerbers (KiCad User.1 / User.2). Change the PI thickness in the order notes to give
+  your measured cable thickness at the fingers (0.30 mm is noted as the default).
+- **Surface finish:** ENIG (gold). Hard-gold "gold fingers" aren't needed, and no bevel.
 
 ## Check before ordering
 
@@ -40,6 +51,9 @@ reversed); don't just flip the card.
 
 ## Regenerating
 
-`python3 scripts/gen_adapters.py` rewrites the schematics, the footprint and **unrouted**
-boards. Route them again with the KiCadRoutingTools CLI, then run
-`scripts/make_fab.sh <pcb> <out_dir> <zip_name> <sch>` to rebuild the gerbers.
+`python3 scripts/gen_adapters.py --update` refreshes only the thickness and stiffener
+drawings on the routed boards. Without `--update` it rewrites the schematics, the footprint
+and **unrouted** boards. Route them again with the KiCadRoutingTools CLI, then run
+`scripts/make_fab.sh <pcb> <out_dir> <zip_name> <sch>` to rebuild the rigid package, and
+`EXTRA_LAYERS=User.1,User.2 scripts/make_fab.sh <pcb> <out_dir>/flex <zip_name>_flex` for the
+flex one (then add `FAB_NOTES.txt` to the zip).

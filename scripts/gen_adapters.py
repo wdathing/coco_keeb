@@ -15,6 +15,9 @@ FPLIB = '/usr/share/kicad/footprints'
 N, P = 16, 2.54                     # fingers, finger pitch
 W = N * P                           # card width = FFC width (40.64 mm)
 FW, FL, FEDGE = 1.5, 6.0, 0.5       # finger width, length, gap to card edge
+L = 24.0                            # card length (header edge -> finger edge)
+THICK = 0.2                         # nominal rigid thickness (see adapters/README.md)
+FINGER_TOTAL = 0.30                 # flex build: target thickness at the fingers
 U = lambda: str(uuid.uuid4())
 
 # ---------------------------------------------------------------- footprint
@@ -106,11 +109,9 @@ def write_sch(proj, title, hdr_fp, finger_fp, hdr_val):
 def mm(v): return pcbnew.FromMM(v)
 
 def write_pcb(proj, title, hdr_lib, hdr_name, pitch, finger_fp, u1, u2, label_txt):
-    L = 24.0                                   # card length (header edge -> finger edge)
     b = pcbnew.BOARD()
     ds = b.GetDesignSettings()
     ds.m_CopperEdgeClearance = mm(0.3)
-    ds.SetBoardThickness(mm(0.6))
     nc = ds.m_NetSettings.GetDefaultNetclass()
     nc.SetClearance(mm(0.2)); nc.SetTrackWidth(mm(0.25)); nc.SetViaDiameter(mm(0.6)); nc.SetViaDrill(mm(0.3))
     tb = b.GetTitleBlock(); tb.SetTitle(title); tb.SetRevision('1'); tb.SetCompany('© 2025-2026 William Athing  CERN-OHL-P-2.0')
@@ -164,9 +165,53 @@ def write_pcb(proj, title, hdr_lib, hdr_name, pitch, finger_fp, u1, u2, label_tx
     for x, y in ((0, ko), (W, ko), (W, L), (0, L)):
         o.Append(mm(x), mm(y))
     b.Add(z)
+    add_fab_notes(b)
     path = os.path.join(ROOT, proj, proj + '.kicad_pcb')
     b.Save(path)
     return path
+
+STIFF_FR4, STIFF_PI = pcbnew.User_1, pcbnew.User_2
+
+def add_fab_notes(b):
+    """Board thickness + stiffener drawings for a flex build (idempotent; no copper touched).
+
+    User.1 = FR4 stiffener, header side (top), drilled at the header pins.
+    User.2 = PI stiffener behind the fingers (bottom), sets the mating thickness.
+    These layers go only into the *_flex_gerbers.zip; the rigid zip ignores them.
+    """
+    b.GetDesignSettings().SetBoardThickness(mm(THICK))
+    b.SetEnabledLayers(b.GetEnabledLayers().AddLayer(STIFF_FR4).AddLayer(STIFF_PI))
+    b.SetLayerName(STIFF_FR4, 'Stiffener.FR4.Top')
+    b.SetLayerName(STIFF_PI, 'Stiffener.PI.Bottom')
+    for d in list(b.GetDrawings()):
+        if d.GetLayer() in (STIFF_FR4, STIFF_PI):
+            b.Remove(d)
+    W_ = W
+    def rect(layer, y0, y1):
+        r = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_RECTANGLE)
+        r.SetStart(pcbnew.VECTOR2I(mm(0), mm(y0))); r.SetEnd(pcbnew.VECTOR2I(mm(W_), mm(y1)))
+        r.SetLayer(layer); r.SetWidth(mm(0.1)); b.Add(r)
+    def note(layer, t, y):
+        tx = pcbnew.PCB_TEXT(b); tx.SetText(t); tx.SetLayer(layer)
+        tx.SetPosition(pcbnew.VECTOR2I(mm(W_ / 2), mm(y)))
+        tx.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); tx.SetTextThickness(mm(0.12)); b.Add(tx)
+    hdr = [fp for fp in b.GetFootprints() if fp.GetReference() == 'J2'][0]
+    pads = list(hdr.Pads())
+    y1 = max(pcbnew.ToMM(p.GetPosition().y) for p in pads) + 3.0
+    rect(STIFF_FR4, 0, y1)
+    hole = pcbnew.ToMM(pads[0].GetDrillSize().x) + 0.3
+    for p in pads:
+        c = pcbnew.PCB_SHAPE(b, pcbnew.SHAPE_T_CIRCLE); c.SetLayer(STIFF_FR4); c.SetWidth(mm(0.1))
+        c.SetCenter(p.GetPosition()); c.SetEnd(p.GetPosition() + pcbnew.VECTOR2I(mm(hole / 2), 0)); b.Add(c)
+    note(STIFF_FR4, f'FR4 STIFFENER 0.6mm TOP (header side), holes d{hole:.1f}mm at J2 pins', y1 - 1.0)
+    rect(STIFF_PI, L - FEDGE - FL - 1.0, L)
+    note(STIFF_PI, f'PI STIFFENER BOTTOM: total {FINGER_TOTAL:.2f}mm at fingers', L - FEDGE - FL - 2.0)
+
+def update_existing():
+    """Apply add_fab_notes() to the routed boards in place."""
+    for proj in PROJECTS:
+        path = os.path.join(ROOT, proj[0], proj[0] + '.kicad_pcb')
+        b = pcbnew.LoadBoard(path); add_fab_notes(b); b.Save(path); print('updated', path)
 
 def write_project(proj):
     d = os.path.join(ROOT, proj)
@@ -177,12 +222,17 @@ def write_project(proj):
     if not os.path.exists(pro):
         open(pro, 'w').write('{"meta": {"filename": "%s.kicad_pro", "version": 3}}\n' % proj)
 
+PROJECTS = [
+    ('kb_ffc_to_2x8_2.54mm', 2.54, 'Connector_PinHeader_2.54mm', 'PinHeader_2x08_P2.54mm_Vertical', 'CoCo KB -> 2x8 2.54mm'),
+    ('kb_ffc_to_2x8_2.00mm', 2.00, 'Connector_PinHeader_2.00mm', 'PinHeader_2x08_P2.00mm_Vertical', 'CoCo KB -> 2x8 2.0mm'),
+]
+
 if __name__ == '__main__':
+    import sys
+    if '--update' in sys.argv:          # keep routing, refresh thickness + stiffener notes only
+        update_existing(); sys.exit()
     fpn = write_finger_fp()
-    for proj, pitch, lib, hdr, lbl in [
-        ('kb_ffc_to_2x8_2.54mm', 2.54, 'Connector_PinHeader_2.54mm', 'PinHeader_2x08_P2.54mm_Vertical', 'CoCo KB -> 2x8 2.54mm'),
-        ('kb_ffc_to_2x8_2.00mm', 2.00, 'Connector_PinHeader_2.00mm', 'PinHeader_2x08_P2.00mm_Vertical', 'CoCo KB -> 2x8 2.0mm'),
-    ]:
+    for proj, pitch, lib, hdr, lbl in PROJECTS:
         write_project(proj)
         title = f'CoCo keyboard FFC to 2x8 {pitch:.2f}mm header'.replace('2.00mm', '2.0mm')
         u1, u2 = write_sch(proj, title, f'{lib}:{hdr}', fpn, lbl)

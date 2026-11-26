@@ -1,0 +1,16 @@
+kb_ffc_to_2x8_2.00mm - flex build fabrication notes
+
+Base material : 2-layer polyimide flex, 1/2 oz copper, ENIG finish
+Outline       : 40.64 x 24.00 mm (Edge_Cuts)
+Coverlay      : per F_Mask / B_Mask openings (fingers and J2 pads exposed)
+
+Stiffener 1   : FR4, 0.6 mm, TOP side (same side as connector J2 body)
+                outline on layer "Stiffener_FR4_Top"
+                drill holes d1.1 mm at all 16 J2 pin positions (circles on that layer)
+Stiffener 2   : Polyimide, BOTTOM side, behind the gold fingers
+                outline on layer "Stiffener_PI_Bottom"
+                choose PI thickness so TOTAL thickness at the fingers = 0.30 mm
+                (adjust to the measured thickness of the CoCo keyboard cable tail)
+
+Fingers       : top side only, 16 x 1.5 mm, 2.54 mm pitch, 0.5 mm from card edge.
+                No bevel required.
